@@ -285,6 +285,11 @@
   .amenDatos .dato{font-size:12px;color:var(--text-dim);border:1px solid var(--border);border-radius:2px;padding:2px 8px;}
 
   /* Modal de edición */
+  #shareStage{position:fixed;left:-20000px;top:0;pointer-events:none;}
+  #shareThumbs{display:flex;flex-direction:column;gap:12px;margin-bottom:14px;max-height:60vh;overflow-y:auto;}
+  #shareThumbs img{width:100%;border:1px solid var(--border);border-radius:4px;}
+  .shareBtns{display:flex;gap:10px;flex-wrap:wrap;}
+  .shareBtns button{flex:1;min-width:120px;}
   .modalOverlay{display:none;position:fixed;inset:0;background:rgba(20,20,20,.45);z-index:200;align-items:flex-start;justify-content:center;overflow-y:auto;padding:40px 16px;}
   .modalOverlay.open{display:flex;}
   .modalCard{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:22px;width:100%;max-width:520px;box-shadow:0 8px 40px rgba(0,0,0,.15);}
@@ -361,6 +366,7 @@
             <option>Pendiente</option><option>Acción Requerida</option><option>Esperando Respuesta</option>
           </select>
           <select id="fRespPend"><option value="">Todos los responsables</option></select>
+          <button class="btn-ghost" style="width:auto;" onclick="compartirBitacora()">📱 Compartir imagen</button>
         </div>
         <div id="pendientesError" style="color:var(--danger);font-size:12px;margin-bottom:10px;"></div>
         <div id="pendientesList"></div>
@@ -449,10 +455,30 @@
 
         <!-- Campos exclusivos de AMENIDAD -->
         <div id="amCamposAmenidad">
-          <label>Tipo de celebración</label>
-          <input type="text" id="amCeleb" placeholder="Ej. Luna de miel, cumpleaños, aniversario">
-          <label style="margin-top:6px;">Amenidades a preparar</label>
+          <div class="amenGrid">
+            <div>
+              <label>Tipo de huésped</label>
+              <select id="amTipoHuesped"></select>
+            </div>
+            <div>
+              <label>Categoría de habitación</label>
+              <select id="amCategoria"></select>
+            </div>
+          </div>
+          <label style="margin-top:6px;">Amenidades a preparar (Mesa del Sol)</label>
           <div id="amCatalogo"></div>
+          <div class="catGroup">
+            <p class="catName">Otra amenidad</p>
+            <div class="chkAmen">
+              <input type="checkbox" id="amOtraChk">
+              <label for="amOtraChk">Otra amenidad</label>
+            </div>
+            <input type="text" id="amOtraTxt" style="display:none;" placeholder="Ej. Plato de mango, le encanta al huésped y queremos sorprenderlo">
+          </div>
+          <div class="catGroup">
+            <p class="catName">Detalles de Recepción (inventario y costos)</p>
+            <div id="amDetalles"></div>
+          </div>
         </div>
 
         <!-- Campos exclusivos de DESAYUNO DE MADRUGADA -->
@@ -478,7 +504,7 @@
         </div>
 
         <label>Notas para cocina / entrega</label>
-        <textarea id="amNotas" rows="2" placeholder="Ej. alergias, motivo (tour / checkout temprano), etc." style="width:100%;font-family:inherit;font-size:13px;padding:10px 12px;background:var(--bg-card);border:1px solid var(--border);color:var(--text);border-radius:3px;"></textarea>
+        <textarea id="amNotas" rows="2" placeholder="Ej. alergias, si toman alcohol, horario de entrega" style="width:100%;font-family:inherit;font-size:13px;padding:10px 12px;background:var(--bg-card);border:1px solid var(--border);color:var(--text);border-radius:3px;"></textarea>
 
         <button class="btn-primary" id="btnAmenGuardar">Registrar solicitud</button>
         <div id="amMsg" style="font-size:12px;color:var(--gold);margin-top:10px;"></div>
@@ -496,6 +522,7 @@
           <input type="text" id="amFBuscar" placeholder="Buscar por habitación, huésped, desayuno…">
           <select id="amFTipo"><option value="">Todos los tipos</option><option>Amenidad</option><option>Desayuno de madrugada</option></select>
           <select id="amFEstatus"><option value="">Todos los estatus</option><option>Solicitada</option><option>En preparación</option><option>Lista</option></select>
+          <button class="btn-ghost" style="width:auto;" onclick="compartirAmenTodas()">📱 Compartir todas</button>
         </div>
         <div id="amenError" style="color:var(--danger);font-size:12px;margin-bottom:10px;"></div>
         <div id="amenActivasList"></div>
@@ -562,10 +589,30 @@
       <input type="text" id="edamHuesped">
 
       <div id="edamCamposAmenidad">
-        <label>Tipo de celebración</label>
-        <input type="text" id="edamCeleb">
-        <label>Amenidades</label>
+        <div class="amenGrid">
+          <div>
+            <label>Tipo de huésped</label>
+            <select id="edamTipoHuesped"></select>
+          </div>
+          <div>
+            <label>Categoría de habitación</label>
+            <select id="edamCategoria"></select>
+          </div>
+        </div>
+        <label>Amenidades (Mesa del Sol)</label>
         <div id="edamCatalogo"></div>
+        <div class="catGroup">
+          <p class="catName">Otra amenidad</p>
+          <div class="chkAmen">
+            <input type="checkbox" id="edamOtraChk">
+            <label for="edamOtraChk">Otra amenidad</label>
+          </div>
+          <input type="text" id="edamOtraTxt" style="display:none;" placeholder="¿Cuál?">
+        </div>
+        <div class="catGroup">
+          <p class="catName">Detalles de Recepción</p>
+          <div id="edamDetalles"></div>
+        </div>
       </div>
 
       <div id="edamCamposDesayuno" style="display:none;">
@@ -591,10 +638,23 @@
 </div>
 
 <!-- ======================= FIREBASE ======================= -->
+<div id="shareStage"></div>
+<div id="shareOverlay" class="modalOverlay">
+  <div class="modalCard">
+    <h3 class="modalTitle" id="shareTitulo">Compartir</h3>
+    <div id="shareThumbs"></div>
+    <div class="shareBtns">
+      <button class="btn-primary" onclick="shEnviar()">Enviar / WhatsApp</button>
+      <button class="btn-ghost" onclick="shDescargar()">Descargar</button>
+      <button class="btn-ghost" onclick="shCerrar()">Cerrar</button>
+    </div>
+  </div>
+</div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="firebase-config.js"></script>
 <script>
 firebase.initializeApp(firebaseConfig);
@@ -1044,20 +1104,29 @@ async function cerrarPendiente(id){
 
 /* ================= AMENIDADES ================= */
 
-// Catálogo tomado del Excel de celebraciones (agosto 2026).
+// Categorización VIP · Casa Yuma (dic 2026). Mismos nombres que en Cloudbeds.
+const TIPOS_HUESPED = ['VIP 1 · Top','VIP 2 · Aliados','VIP 3 · Familia Yuma','Cumpleaños','Luna de miel / Aniversario','Babymoon','Otros'];
+const CATEGORIAS_HAB = ['Standard','Garden','Rooftop','Ocean Front'];
+
+// Detalles que prepara Recepción (no pasan por cocina) — para control de inventario y costos.
+const DETALLES_RECEPCION = ['Postal','Tarjeta de felicitación','Pulsera','Alebrije','Tote bag','Gorra'];
+
+// Amenidades que prepara Mesa del Sol.
+const AMEN_SOLO_OCEAN = 'Botella de vino (espumoso o blanco) + 2 copas (solo Ocean Front y si toman alcohol)';
 const AMEN_CATALOGO = [
-  { categoria: 'VIP (referidos de Tim, influencers)', items: [
-      'Shot & Chill oaxaqueño (2 shots de mezcal, 2 cervezas con garnitura y chapulines)',
-      'Fruta de la estación en plato artesanal'
-  ]},
-  { categoria: 'Aniversario / Lunamielero / Compromiso', items: [
-      'Fresas oaxaqueñas (impregnadas con mezcal y mascarpone dulce)'
-  ]},
   { categoria: 'Cumpleaños', items: [
       'Pecado Oaxaqueño (mousse de chocolate de metate)'
   ]},
-  { categoria: 'Ocasión especial', items: [
-      'Botella de Prosecco'
+  { categoria: 'Luna de miel / Aniversario · Babymoon', items: [
+      'Fresas con chocolate',
+      AMEN_SOLO_OCEAN
+  ]},
+  { categoria: 'VIP 1 · Top (a mitad de la estancia, 5+ noches)', items: [
+      'Botella de vino (espumoso o blanco)',
+      'Shot & Chill oaxaqueño (2 shots de mezcal, 2 cervezas con garnitura y chapulines)'
+  ]},
+  { categoria: 'VIP 3 · Familia Yuma (al llegar)', items: [
+      'Fruta de la estación en plato artesanal'
   ]},
 ];
 
@@ -1070,7 +1139,7 @@ const AMEN_CALENDAR_URL = 'https://script.google.com/a/macros/casayuma.com/s/AKf
 function renderCatalogoEn(cont, prefix, seleccionados){
   if(!cont) return;
   seleccionados = seleccionados || [];
-  cont.innerHTML = AMEN_CATALOGO.map((g,gi)=>`
+  let html = AMEN_CATALOGO.map((g,gi)=>`
     <div class="catGroup">
       <p class="catName">${escapeHtml(g.categoria)}</p>
       ${g.items.map((it,ii)=>`
@@ -1080,9 +1149,55 @@ function renderCatalogoEn(cont, prefix, seleccionados){
         </div>`).join('')}
     </div>
   `).join('');
+
+  // Solicitudes viejas con amenidades que ya no están en el menú: se muestran
+  // marcadas para no perderlas al editar (se pueden desmarcar).
+  const vigentes = new Set(AMEN_CATALOGO.flatMap(g=>g.items));
+  const viejas = seleccionados.filter(s=>!vigentes.has(s));
+  if(viejas.length){
+    html += `<div class="catGroup"><p class="catName">Anteriores (ya no están en el menú)</p>` +
+      viejas.map((it,ii)=>`
+        <div class="chkAmen">
+          <input type="checkbox" id="${prefix}-old-${ii}" value="${escapeHtml(it)}" checked>
+          <label for="${prefix}-old-${ii}">${escapeHtml(it)}</label>
+        </div>`).join('') + `</div>`;
+  }
+  cont.innerHTML = html;
 }
+
+function renderDetallesEn(cont, prefix, seleccionados){
+  if(!cont) return;
+  seleccionados = seleccionados || [];
+  cont.innerHTML = DETALLES_RECEPCION.map((it,i)=>`
+    <div class="chkAmen">
+      <input type="checkbox" id="${prefix}-${i}" value="${escapeHtml(it)}" ${seleccionados.includes(it)?'checked':''}>
+      <label for="${prefix}-${i}">${escapeHtml(it)}</label>
+    </div>`).join('');
+}
+
+// Llena un desplegable; si el valor actual no está en la lista (registros viejos), lo agrega.
+function fillSelect(sel, opciones, actual){
+  if(!sel) return;
+  const lista = (actual && !opciones.includes(actual)) ? [...opciones, actual] : opciones;
+  sel.innerHTML = '<option value="">Selecciona…</option>' +
+    lista.map(o=>`<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+  sel.value = actual || '';
+}
+
+// "Otra amenidad": al marcar la casilla aparece el campo de texto.
+function bindOtra(chkId, txtId){
+  const chk = document.getElementById(chkId), txt = document.getElementById(txtId);
+  if(!chk || !txt) return;
+  const sync = ()=>{ txt.style.display = chk.checked ? '' : 'none'; };
+  chk.onchange = sync; sync();
+}
+
 function renderCatalogo(){
   renderCatalogoEn(document.getElementById('amCatalogo'), 'am', []);
+  renderDetallesEn(document.getElementById('amDetalles'), 'amd', []);
+  fillSelect(document.getElementById('amTipoHuesped'), TIPOS_HUESPED, '');
+  fillSelect(document.getElementById('amCategoria'), CATEGORIAS_HAB, '');
+  bindOtra('amOtraChk','amOtraTxt');
 }
 
 /* ---------- Selector de tipo: alterna los campos ---------- */
@@ -1133,15 +1248,27 @@ document.getElementById('btnAmenGuardar').onclick = async ()=>{
     payload = { tipo, habitacion: hab, huesped, notas, fecha, hora, personas, lugarEntrega: lugar, descripcionDesayuno: desc };
 
   } else {
-    const celeb = document.getElementById('amCeleb').value.trim();
+    const tipoHuesped = document.getElementById('amTipoHuesped').value;
+    const categoria = document.getElementById('amCategoria').value;
     const items = Array.from(document.querySelectorAll('#amCatalogo input:checked')).map(c=>c.value);
-    if(items.length===0){ msg.style.color='var(--danger)'; msg.textContent='Selecciona al menos una amenidad.'; return; }
+    const otraOn = document.getElementById('amOtraChk').checked;
+    const otra = otraOn ? document.getElementById('amOtraTxt').value.trim() : '';
+    const detalles = Array.from(document.querySelectorAll('#amDetalles input:checked')).map(c=>c.value);
+    const err = t=>{ msg.style.color='var(--danger)'; msg.textContent=t; };
+    if(!tipoHuesped){ err('Selecciona el tipo de huésped.'); return; }
+    if(!categoria){ err('Selecciona la categoría de habitación.'); return; }
+    if(otraOn && !otra){ err('Escribe cuál es la otra amenidad.'); return; }
+    if(items.length===0 && !otra){ err('Selecciona al menos una amenidad.'); return; }
+    if(items.includes(AMEN_SOLO_OCEAN) && categoria!=='Ocean Front'){
+      if(!confirm('El vino con 2 copas es solo para Ocean Front (y si toman alcohol).\n\n¿Registrar de todos modos?')) return;
+    }
 
     // Se ancla al mediodía local para que la fecha no se recorra por zona horaria.
     const fechaEntrega = new Date(fecha + 'T12:00:00');
     data = {
-      tipo: 'Amenidad', habitacion: hab, huesped, tipoCelebracion: celeb, notas,
-      amenidades: items,
+      tipo: 'Amenidad', habitacion: hab, huesped, notas,
+      tipoHuesped, tipoCelebracion: tipoHuesped, categoriaHabitacion: categoria,
+      amenidades: items, otraAmenidad: otra, detallesRecepcion: detalles,
       fechaEntrega: firebase.firestore.Timestamp.fromDate(fechaEntrega),
       estatus: 'Solicitada',
       creadoPor: currentUser,
@@ -1150,7 +1277,8 @@ document.getElementById('btnAmenGuardar').onclick = async ()=>{
       fotoURL: null,
       historial: [{ estatus:'Solicitada', autor: currentUser, fecha: firebase.firestore.Timestamp.now() }]
     };
-    payload = { tipo:'Amenidad', habitacion: hab, huesped, tipoCelebracion: celeb, amenidades: items, notas, fecha };
+    payload = { tipo:'Amenidad', habitacion: hab, huesped, tipoCelebracion: tipoHuesped, tipoHuesped, categoriaHabitacion: categoria,
+                amenidades: items, otraAmenidad: otra, detallesRecepcion: detalles, notas, fecha };
   }
 
   const ref = await db.collection('amenidades').add(data);
@@ -1159,12 +1287,16 @@ document.getElementById('btnAmenGuardar').onclick = async ()=>{
   // limpiar
   document.getElementById('amHab').value='';
   document.getElementById('amHuesped').value='';
-  document.getElementById('amCeleb').value='';
+  document.getElementById('amTipoHuesped').value='';
+  document.getElementById('amCategoria').value='';
   document.getElementById('amNotas').value='';
   document.getElementById('amHora').value='';
   document.getElementById('amPersonas').value='';
   document.getElementById('amDesc').value='';
-  document.querySelectorAll('#amCatalogo input:checked').forEach(c=>c.checked=false);
+  document.getElementById('amOtraChk').checked=false;
+  document.getElementById('amOtraTxt').value='';
+  bindOtra('amOtraChk','amOtraTxt');
+  document.querySelectorAll('#amCatalogo input:checked, #amDetalles input:checked').forEach(c=>c.checked=false);
   msg.style.color='var(--gold)';
   msg.textContent='Solicitud registrada ✓';
   setTimeout(()=>msg.textContent='',2500);
@@ -1237,8 +1369,11 @@ function renderAmenCard(id, x, entregada){
       </div>
       ${x.descripcionDesayuno ? `<p class="cardDetalle">${escapeHtml(x.descripcionDesayuno)}</p>` : ''}`;
   }else{
-    const items = (x.amenidades||[]).map(a=>`<li>${escapeHtml(a)}</li>`).join('');
-    cuerpo = `<ul class="amenItems">${items}</ul>`;
+    const items = (x.amenidades||[]).map(a=>`<li>${escapeHtml(a)}</li>`).join('')
+      + (x.otraAmenidad ? `<li><b>Otra:</b> ${escapeHtml(x.otraAmenidad)}</li>` : '');
+    const det = (x.detallesRecepcion||[]);
+    cuerpo = `<ul class="amenItems">${items}</ul>`
+      + (det.length ? `<p class="cardDetalle" style="color:var(--text-dim);margin-top:0;"><b>Detalles de Recepción:</b> ${det.map(escapeHtml).join(', ')}</p>` : '');
   }
 
   let acciones='';
@@ -1250,10 +1385,11 @@ function renderAmenCard(id, x, entregada){
 
   const foto = x.fotoURL ? `<div class="fotoEvidencia"><img src="${x.fotoURL}" onclick="window.open('${x.fotoURL}','_blank')" alt="Evidencia de entrega"></div>` : '';
   const puedeAdmin = (currentDept === 'Recepción');
-  const pie = puedeAdmin ? `<div class="cardFooter">
-      <a class="editar" onclick="abrirAmEditar('${id}')">Editar</a>
-      ${entregada ? `<a class="eliminar" onclick="eliminarAmen('${id}')">Eliminar</a>` : ''}
-    </div>` : '';
+  const pie = `<div class="cardFooter">
+      <a class="editar" onclick="compartirAmen('${id}')">📱 Compartir imagen</a>
+      ${puedeAdmin ? `<a class="editar" onclick="abrirAmEditar('${id}')">Editar</a>` : ''}
+      ${(puedeAdmin && entregada) ? `<a class="eliminar" onclick="eliminarAmen('${id}')">Eliminar</a>` : ''}
+    </div>`;
   const resguardo = x.resguardo ? `<p class="cardDetalle" style="color:var(--cactus);"><b>Resguardo:</b> ${escapeHtml(x.resguardo)}</p>` : '';
 
   return `
@@ -1263,7 +1399,7 @@ function renderAmenCard(id, x, entregada){
         <p class="cardTitle">Hab. ${escapeHtml(x.habitacion||'—')} · ${escapeHtml(x.huesped||'—')}</p>
         <div style="margin-top:4px;">
           ${tipoTag}
-          ${(!conHora && x.tipoCelebracion) ? `<span class="amenCeleb">${escapeHtml(x.tipoCelebracion)}</span>` : ''}
+          ${(!conHora && (x.tipoHuesped || x.tipoCelebracion || x.categoriaHabitacion)) ? `<span class="amenCeleb">${escapeHtml([x.tipoHuesped || x.tipoCelebracion, x.categoriaHabitacion].filter(Boolean).join(' · '))}</span>` : ''}
         </div>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -1302,7 +1438,7 @@ function amenToggleView(view){
 
 function amenMatch(x, term){
   if(!term) return true;
-  const hay = [x.habitacion, x.huesped, x.tipoCelebracion, x.descripcionDesayuno, x.notas, x.lugarEntrega, (x.amenidades||[]).join(' ')]
+  const hay = [x.habitacion, x.huesped, x.tipoCelebracion, x.tipoHuesped, x.categoriaHabitacion, x.otraAmenidad, x.descripcionDesayuno, x.notas, x.lugarEntrega, (x.amenidades||[]).join(' '), (x.detallesRecepcion||[]).join(' ')]
     .filter(Boolean).join(' ').toLowerCase();
   return hay.includes(term);
 }
@@ -1428,8 +1564,13 @@ function abrirAmEditar(id){
     document.getElementById('edamLugar').value = x.lugarEntrega || 'Habitación';
     document.getElementById('edamDesc').value = x.descripcionDesayuno || '';
   }else{
-    document.getElementById('edamCeleb').value = x.tipoCelebracion || '';
+    fillSelect(document.getElementById('edamTipoHuesped'), TIPOS_HUESPED, x.tipoHuesped || x.tipoCelebracion || '');
+    fillSelect(document.getElementById('edamCategoria'), CATEGORIAS_HAB, x.categoriaHabitacion || '');
     renderCatalogoEn(document.getElementById('edamCatalogo'), 'edam', x.amenidades || []);
+    renderDetallesEn(document.getElementById('edamDetalles'), 'edamd', x.detallesRecepcion || []);
+    document.getElementById('edamOtraChk').checked = !!x.otraAmenidad;
+    document.getElementById('edamOtraTxt').value = x.otraAmenidad || '';
+    bindOtra('edamOtraChk','edamOtraTxt');
   }
   document.getElementById('amEditOverlay').classList.add('open');
 }
@@ -1473,8 +1614,16 @@ async function guardarAmEdicion(){
     upd.descripcionDesayuno = document.getElementById('edamDesc').value.trim();
     upd.fechaEntrega = firebase.firestore.Timestamp.fromDate(new Date(fecha + 'T' + hora + ':00'));
   }else{
-    upd.tipoCelebracion = document.getElementById('edamCeleb').value.trim();
+    const tipoH = document.getElementById('edamTipoHuesped').value;
+    const otraOn = document.getElementById('edamOtraChk').checked;
+    const otra = otraOn ? document.getElementById('edamOtraTxt').value.trim() : '';
+    if(otraOn && !otra){ alert('Escribe cuál es la otra amenidad.'); return; }
+    upd.tipoHuesped = tipoH;
+    upd.tipoCelebracion = tipoH;
+    upd.categoriaHabitacion = document.getElementById('edamCategoria').value;
     upd.amenidades = Array.from(document.querySelectorAll('#edamCatalogo input:checked')).map(c=>c.value);
+    upd.otraAmenidad = otra;
+    upd.detallesRecepcion = Array.from(document.querySelectorAll('#edamDetalles input:checked')).map(c=>c.value);
     upd.fechaEntrega = firebase.firestore.Timestamp.fromDate(new Date(fecha + 'T12:00:00'));
   }
   await db.collection('amenidades').doc(id).update(upd);
@@ -1527,6 +1676,197 @@ actualizarIconoTema();
     mostrarApp();
   }
 })();
+
+/* ================= COMPARTIR IMÁGENES (WhatsApp / celular) ================= */
+const SH_W = 1080, SH_MAXH = 1900;
+const SH_COL = {
+  'Pendiente':['#fff3d6','#8a5a00'], 'Acción Requerida':['#fde0dc','#a3271c'],
+  'Esperando Respuesta':['#e1ecf7','#1f4f86'], 'Informativo':['#e4f0f0','#1f5f64'],
+  'Solicitada':['#fff3d6','#8a5a00'], 'En preparación':['#e1ecf7','#1f4f86'],
+  'Lista':['#e3f1e0','#2f6b2a'], 'Entregada':['#e3f1e0','#2f6b2a'], 'Cerrado':['#eee','#555']
+};
+function shBadge(t){
+  const c = SH_COL[t] || ['#eee','#333'];
+  return `<span style="display:inline-block;background:${c[0]};color:${c[1]};font-weight:700;font-size:26px;padding:6px 18px;border-radius:30px;white-space:nowrap;">${escapeHtml(t||'')}</span>`;
+}
+function shHoy(){
+  return new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+function shHeader(sub, pag){
+  return `<div style="background:#2C6E73;color:#fff;padding:30px 40px;display:flex;justify-content:space-between;align-items:center;">
+    <div><div style="font-size:30px;letter-spacing:3px;text-transform:uppercase;opacity:.85;">Casa Yuma · ${escapeHtml(sub)}</div>
+    <div style="font-size:38px;font-weight:700;margin-top:6px;text-transform:capitalize;">${escapeHtml(shHoy())}</div></div>
+    <div style="font-size:28px;opacity:.9;">${pag||''}</div></div>`;
+}
+function shSection(titulo, n, color){
+  return `<div style="font-size:40px;font-weight:800;color:${color};padding:34px 0 10px;border-bottom:4px solid ${color};margin-bottom:6px;">${escapeHtml(titulo)} <span style="font-weight:600;opacity:.7;">(${n})</span></div>`;
+}
+function shCardBitacora(x){
+  const dias = diasDesde(x.fecha);
+  const dtxt = (ACTIVE_STATUSES.includes(x.estatus) && dias!==null) ? (dias===0?'hoy':dias+' días abierto') : '';
+  const segs = (x.seguimientos||[]).map(s=>`<div style="font-size:30px;line-height:1.35;margin-top:8px;color:#4a443a;">↳ <b>${escapeHtml(s.autor||'')}</b>: ${escapeHtml(s.texto||'')}</div>`).join('');
+  return `<div style="border:2px solid #d8d0bb;border-radius:14px;padding:26px 28px;margin-top:18px;background:#fffdf7;">
+    <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;">
+      <div style="font-size:38px;font-weight:800;line-height:1.2;">${escapeHtml(x.asunto||'(sin asunto)')}</div>
+      <div>${shBadge(x.estatus)}</div></div>
+    <div style="font-size:26px;color:#7c7365;margin-top:8px;">${escapeHtml(fmtFecha(x.fecha))} · ${escapeHtml(x.turno||'—')} · ${escapeHtml(x.autor||'—')}${dtxt?' · <b style="color:#a3271c;">'+dtxt+'</b>':''}${x.responsable?' · Resp.: <b>'+escapeHtml(x.responsable)+'</b>':''}</div>
+    ${x.detalle ? `<div style="font-size:32px;line-height:1.4;margin-top:14px;white-space:pre-wrap;">${escapeHtml(x.detalle)}</div>` : ''}
+    ${segs}
+  </div>`;
+}
+function shCardAmen(x, solo){
+  const conHora = tipoConHora(x.tipo);
+  const f = x.fechaEntrega && x.fechaEntrega.toDate ? x.fechaEntrega.toDate() : null;
+  const fTxt = f ? f.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}) : '';
+  let cuerpo = '';
+  if(conHora){
+    cuerpo = `<div style="font-size:60px;font-weight:800;color:#2C6E73;margin-top:14px;">${escapeHtml(x.hora||'')}${x.personas?` <span style="font-size:36px;color:#4a443a;">· ${escapeHtml(String(x.personas))} pax</span>`:''}</div>
+      ${x.lugarEntrega?`<div style="font-size:34px;margin-top:8px;"><b>Entregar en:</b> ${escapeHtml(x.lugarEntrega)}</div>`:''}
+      ${x.descripcionDesayuno?`<div style="font-size:36px;line-height:1.4;margin-top:14px;white-space:pre-wrap;">${escapeHtml(x.descripcionDesayuno)}</div>`:''}`;
+  } else {
+    const items = (x.amenidades||[]).concat(x.otraAmenidad?['Otra: '+x.otraAmenidad]:[]);
+    cuerpo = `<ul style="font-size:36px;line-height:1.45;margin:14px 0 0;padding-left:44px;">${items.map(i=>`<li>${escapeHtml(i)}</li>`).join('')}</ul>`
+      + ((x.detallesRecepcion||[]).length ? `<div style="font-size:30px;color:#7c7365;margin-top:14px;"><b>Detalles de Recepción:</b> ${x.detallesRecepcion.map(escapeHtml).join(', ')}</div>` : '');
+  }
+  const sub = conHora ? escapeHtml(x.tipo||'') : escapeHtml([x.tipoHuesped||x.tipoCelebracion, x.categoriaHabitacion].filter(Boolean).join(' · '));
+  return `<div style="border:2px solid #d8d0bb;border-radius:14px;padding:30px 32px;margin-top:${solo?0:18}px;background:#fffdf7;">
+    <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;">
+      <div><div style="font-size:56px;font-weight:800;line-height:1.1;">Hab. ${escapeHtml(x.habitacion||'—')}</div>
+      <div style="font-size:36px;margin-top:6px;">${escapeHtml(x.huesped||'—')}</div>
+      ${sub?`<div style="font-size:28px;color:#88285C;font-weight:700;margin-top:6px;">${sub}</div>`:''}</div>
+      <div style="text-align:right;">${shBadge(x.estatus)}${fTxt?`<div style="font-size:28px;margin-top:10px;text-transform:capitalize;font-weight:700;">${escapeHtml(fTxt)}</div>`:''}</div></div>
+    ${cuerpo}
+    ${x.notas?`<div style="font-size:32px;line-height:1.4;margin-top:16px;padding-top:14px;border-top:2px dashed #d8d0bb;white-space:pre-wrap;"><b>Notas:</b> ${escapeHtml(x.notas)}</div>`:''}
+  </div>`;
+}
+
+// Reparte "items" (html) en páginas de alto máximo SH_MAXH. Un item {h:true} es título y no queda solo al final.
+function shPaginar(items, sub){
+  const stage = document.getElementById('shareStage');
+  stage.innerHTML = '';
+  const mk = ()=>{ const p=document.createElement('div'); p.style.cssText=`width:${SH_W}px;background:#fff;font-family:Helvetica,Arial,sans-serif;color:#2f2b22;`; p.innerHTML=shHeader(sub,'')+'<div class="shBody" style="padding:6px 40px 30px;"></div>'; stage.appendChild(p); return p; };
+  let page = mk(), body = page.querySelector('.shBody'), pages=[page];
+  const nodes=[];
+  items.forEach(it=>{
+    const w=document.createElement('div'); w.innerHTML=it.html; const el=w.firstElementChild; el._h=!!it.h;
+    body.appendChild(el); nodes.push(el);
+    if(page.offsetHeight > SH_MAXH && body.children.length>1){
+      body.removeChild(el);
+      const mover=[];
+      if(body.lastElementChild && body.lastElementChild._h) mover.push(body.removeChild(body.lastElementChild));
+      page = mk(); body = page.querySelector('.shBody'); pages.push(page);
+      mover.forEach(m=>body.appendChild(m)); body.appendChild(el);
+    }
+  });
+  if(pages.length>1) pages.forEach((p,i)=>{ p.firstElementChild.lastElementChild.textContent=`${i+1} / ${pages.length}`; });
+  return pages;
+}
+
+async function shRender(pages, nombreBase){
+  const files=[];
+  for(let i=0;i<pages.length;i++){
+    const c = await html2canvas(pages[i], {backgroundColor:'#ffffff', scale:1, useCORS:true, width:SH_W});
+    const blob = await new Promise(r=>c.toBlob(r,'image/png'));
+    files.push(new File([blob], `${nombreBase}${pages.length>1?'-'+(i+1):''}.png`, {type:'image/png'}));
+  }
+  document.getElementById('shareStage').innerHTML='';
+  return files;
+}
+
+let _shFiles = [];
+function shAbrir(files, titulo){
+  _shFiles = files;
+  document.getElementById('shareTitulo').textContent = titulo;
+  document.getElementById('shareThumbs').innerHTML = files.map(f=>`<img src="${URL.createObjectURL(f)}" alt="">`).join('');
+  document.getElementById('shareOverlay').classList.add('open');
+}
+function shCerrar(){
+  document.getElementById('shareOverlay').classList.remove('open');
+  document.getElementById('shareThumbs').innerHTML=''; _shFiles=[];
+}
+async function shEnviar(){
+  try{
+    if(navigator.canShare && navigator.canShare({files:_shFiles})){
+      await navigator.share({files:_shFiles, title:'Bitácora Casa Yuma'});
+      return;
+    }
+  }catch(e){ if(e && e.name==='AbortError') return; }
+  shDescargar(); amenToast('Este equipo no abre WhatsApp directo: imágenes descargadas.'); setTimeout(amenToastHide,3500);
+}
+function shDescargar(){
+  _shFiles.forEach((f,i)=>setTimeout(()=>{
+    const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }, i*400));
+}
+async function shGenerar(items, sub, nombre, titulo){
+  if(typeof html2canvas==='undefined'){ alert('No se pudo cargar el generador de imágenes. Revisa tu conexión y recarga.'); return; }
+  amenToast('Generando imagen…');
+  try{
+    const pages = shPaginar(items, sub);
+    const files = await shRender(pages, nombre);
+    amenToastHide(); shAbrir(files, titulo);
+  }catch(e){ console.error(e); amenToastHide(); alert('No se pudo generar la imagen: '+(e.message||e)); }
+}
+
+function filtrarPendientes(){
+  const docs = window._pendientesDocs || [];
+  const fTurno = document.getElementById('fTurnoPend').value;
+  const fResp = document.getElementById('fRespPend').value;
+  const fEstatus = document.getElementById('fEstatusPend').value;
+  const term = document.getElementById('fBuscarPend').value.trim().toLowerCase();
+  return docs.filter(d=>{
+    const x = d.data();
+    if(fTurno && x.turno!==fTurno) return false;
+    if(fResp && x.responsable!==fResp) return false;
+    if(fEstatus && x.estatus!==fEstatus) return false;
+    if(term && !((x.asunto||'').toLowerCase().includes(term) || (x.detalle||'').toLowerCase().includes(term))) return false;
+    return true;
+  });
+}
+function compartirBitacora(){
+  const pend = filtrarPendientes(), info = window._informativosDocs || [];
+  if(!pend.length && !info.length){ alert('No hay nada que compartir.'); return; }
+  const items=[];
+  if(pend.length){ items.push({h:true, html:shSection('Pendientes', pend.length, '#a3271c')}); pend.forEach(d=>items.push({html:shCardBitacora(d.data())})); }
+  if(info.length){ items.push({h:true, html:shSection('Informativos', info.length, '#2C6E73')}); info.forEach(d=>items.push({html:shCardBitacora(d.data())})); }
+  const fecha = new Date().toISOString().slice(0,10);
+  shGenerar(items, 'Bitácora de Recepción', 'bitacora-'+fecha, 'Bitácora del día');
+}
+function amenActivasFiltradas(){
+  const term  = (document.getElementById('amFBuscar').value||'').trim().toLowerCase();
+  const fTipo = document.getElementById('amFTipo').value;
+  const fEst  = document.getElementById('amFEstatus').value;
+  return (window._amenActivas || []).filter(d=>{
+    const x = d.data();
+    if(fTipo && (x.tipo||'Amenidad')!==fTipo) return false;
+    if(fEst && x.estatus!==fEst) return false;
+    return amenMatch(x, term);
+  });
+}
+function compartirAmen(id){
+  const d = (window._amenActivas||[]).concat(window._amenEntregadas||[]).find(z=>z.id===id);
+  if(!d) return;
+  const x = d.data();
+  shGenerar([{html:shCardAmen(x,true)}], 'Amenidad', 'amenidad-hab'+(x.habitacion||''), 'Hab. '+(x.habitacion||''));
+}
+async function compartirAmenTodas(){
+  const docs = amenActivasFiltradas();
+  if(!docs.length){ alert('No hay solicitudes activas para compartir.'); return; }
+  if(typeof html2canvas==='undefined'){ alert('No se pudo cargar el generador de imágenes.'); return; }
+  amenToast('Generando '+docs.length+' imágenes…');
+  try{
+    const files=[];
+    for(const d of docs){
+      const x=d.data();
+      const pages = shPaginar([{html:shCardAmen(x,true)}], 'Amenidad');
+      const f = await shRender(pages, 'amenidad-hab'+(x.habitacion||'')+'-'+d.id.slice(0,4));
+      files.push(...f);
+    }
+    amenToastHide(); shAbrir(files, docs.length+' amenidades');
+  }catch(e){ console.error(e); amenToastHide(); alert('No se pudo generar: '+(e.message||e)); }
+}
+
 </script>
 </body>
 </html>
