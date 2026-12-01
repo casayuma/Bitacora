@@ -459,6 +459,7 @@
             <div>
               <label>Tipo de huésped</label>
               <select id="amTipoHuesped"></select>
+              <div style="font-size:10px;color:var(--text-dim);margin-top:-6px;">Mismos nombres que en Cloudbeds.</div>
             </div>
             <div>
               <label>Categoría de habitación</label>
@@ -1145,7 +1146,7 @@ function renderCatalogoEn(cont, prefix, seleccionados){
       ${g.items.map((it,ii)=>`
         <div class="chkAmen">
           <input type="checkbox" id="${prefix}-${gi}-${ii}" value="${escapeHtml(it)}" ${seleccionados.includes(it)?'checked':''}>
-          <label for="${prefix}-${gi}-${ii}">${escapeHtml(it)}</label>
+          <label for="${prefix}-${gi}-${ii}">${it===AMEN_SOLO_OCEAN ? 'Botella de vino (espumoso o blanco) + 2 copas <span style="font-size:11px;color:var(--text-dim);">· solo Ocean Front y si toman alcohol</span>' : escapeHtml(it)}</label>
         </div>`).join('')}
     </div>
   `).join('');
